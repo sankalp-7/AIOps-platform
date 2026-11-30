@@ -99,7 +99,7 @@ For context, while experimenting with JEV I used **187,731 tokens and the total 
 
 ---
 
-### Step 6: LLM-Based Explanation and Remediation(TODO)
+### Step 6: LLM-Based Explanation and Remediation
 
 After the ranking is completed, information from the **top three root-cause candidates** is collected.
 
@@ -115,6 +115,48 @@ Additional contextual information can also be included, such as:
 This combined context is passed to an LLM to generate a more detailed explanation of the fault and suggest possible remediation steps
 
 ---
+
+## Results
+
+Raw outputs are in [`experiments/results/`](experiments/results/). Each fault was a 2s latency delay injected with `inject-delay.sh`.
+
+### Fault injection: MicroRCA vs JEV
+
+One file per faulted service (`<service>_fault.md`), each with full rankings as tables. Summary of Run 1&2 across the 20 faulted services:
+
+| Method | Top-1 | Top-3 |
+|--------|:-----:|:-----:|
+| MicroRCA | 6 / 20 | 18 / 20 |
+| JEV | 16 / 20 | 20 / 20 |
+
+Per-service Top-1 / Top-3 (Run 1):
+
+| Faulted service | MicroRCA Top-1 | MicroRCA Top-3 | JEV Top-1 | JEV Top-3 |
+|-----------------|:--------------:|:--------------:|:---------:|:---------:|
+| ad | yes | yes | yes | yes |
+| cart | no | yes | yes | yes |
+| checkout | yes | yes | yes | yes |
+| currency | no | yes | yes | yes |
+| email | no | yes | yes | yes |
+| payment | no | yes | yes | yes |
+| product_catalog | no | yes | no | yes |
+| quote | no | no | no | yes |
+| recommendation | yes | yes | yes | yes |
+| shipping | no | yes | yes | yes |
+
+
+### LLM context size: all services vs top-3
+
+[`token_reduction.md`](experiments/results/token_reduction.md) compares the LLM RCA ([`llm_rca.py`](LLM/llm_rca.py)) given context for all services against context for only the top-3 candidates. Both runs identified `shipping` as the root cause.
+
+| Run | Input file | Input tokens | Output tokens | Root cause |
+|-----|------------|-------------:|--------------:|:----------:|
+| 1 | `llm_context_all_services.json` | 692,698 | 3,151 | shipping |
+| 2 | `llm_context_top3.json` | 116,174 | 3,375 | shipping |
+| **Change** | | **-576,524 (-83.2%)** | +224 (+7.1%) | same |
+
+---
+
 
 ## Demo
 
